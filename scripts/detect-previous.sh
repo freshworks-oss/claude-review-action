@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Detect previous Claude reviews and calculate relevant new commits.
 # Inputs (env vars): GH_TOKEN, REPO, PR_NUMBER, EVENT_TYPE, SKIP_IF_ALREADY_REVIEWED
-# Outputs (GITHUB_OUTPUT): has_previous, last_review_date, has_new_commits, commits
+# Outputs (GITHUB_OUTPUT): has_previous, last_review_date, has_new_commits, commits, skipped
 # Outputs (files): /tmp/previous-review.txt
 
 # --- Find last Claude review (reviews API first, then comments API fallback) ---
@@ -56,7 +56,8 @@ if [ -n "$LAST_REVIEW_COMMIT" ] && [ "$LAST_REVIEW_COMMIT" = "$CURRENT_HEAD" ]; 
     gh pr comment "$PR_NUMBER" --repo "$REPO" \
       --body "ℹ️ Skipping review — no new commits since the last Claude review. Push new commits to trigger a fresh review." || true
     echo "::notice::Review skipped — HEAD unchanged since last review"
-    exit 1
+    echo "skipped=true" >> "$GITHUB_OUTPUT"
+    exit 0
   fi
   exit 0
 fi
@@ -123,6 +124,7 @@ else
     gh pr comment "$PR_NUMBER" --repo "$REPO" \
       --body "ℹ️ Skipping review — new commits since last review don't affect the PR diff (likely merge/CI-only). Push code changes to trigger a fresh review." || true
     echo "::notice::Review skipped — no relevant new commits"
-    exit 1
+    echo "skipped=true" >> "$GITHUB_OUTPUT"
+    exit 0
   fi
 fi
