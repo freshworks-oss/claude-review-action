@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `skip-if-already-reviewed` failed the job when it skipped a review, e.g. after merging the base branch into an approved PR. A skip now ends the job successfully, without running Claude or changing the existing review.
+- A failed commit lookup could make new commits look irrelevant and skip the review. Those commits are now reviewed.
+
 ## [1.3.1] - 2026-10-18
 
 ### Changed

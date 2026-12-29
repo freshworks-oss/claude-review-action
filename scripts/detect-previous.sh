@@ -57,7 +57,6 @@ if [ -n "$LAST_REVIEW_COMMIT" ] && [ "$LAST_REVIEW_COMMIT" = "$CURRENT_HEAD" ]; 
       --body "ℹ️ Skipping review — no new commits since the last Claude review. Push new commits to trigger a fresh review." || true
     echo "::notice::Review skipped — HEAD unchanged since last review"
     echo "skipped=true" >> "$GITHUB_OUTPUT"
-    exit 0
   fi
   exit 0
 fi
@@ -94,7 +93,7 @@ echo "has_new_commits=true" >> "$GITHUB_OUTPUT"
 # --- Filter to relevant commits (files that contribute to PR diff vs base) ---
 RELEVANT_COMMITS=""
 for SHA in $NEW_SHAS; do
-  COMMIT_JSON=$(gh api "repos/${REPO}/commits/${SHA}" 2>/dev/null) || continue
+  COMMIT_JSON=$(gh api "repos/${REPO}/commits/${SHA}" 2>/dev/null) || { RELEVANT_COMMITS="${RELEVANT_COMMITS}${SHA:0:7}\n"; continue; }
   COMMIT_FILES=$(echo "$COMMIT_JSON" | jq -r '[.files[].filename] | join("\n")' 2>/dev/null)
   [ -z "$COMMIT_FILES" ] && continue
 
@@ -125,6 +124,5 @@ else
       --body "ℹ️ Skipping review — new commits since last review don't affect the PR diff (likely merge/CI-only). Push code changes to trigger a fresh review." || true
     echo "::notice::Review skipped — no relevant new commits"
     echo "skipped=true" >> "$GITHUB_OUTPUT"
-    exit 0
   fi
 fi
